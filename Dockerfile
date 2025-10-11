@@ -1,33 +1,16 @@
-### 
-### Build
-###
-FROM ubuntu:noble@sha256:9cbed754112939e914291337b5e554b07ad7c392491dba6daf25eef1332a22e8
+FROM ubuntu:noble
 
-# Install build dependencies
-RUN apt-get update && apt-get install build-essential qtbase5-dev qt5-qmake qttools5-dev qttools5-dev-tools libqt5websockets5-dev -y
+RUN apt-get update && apt-get install -y \
+    build-essential cmake qt6-base-dev qt6-base-dev-tools libqt6websockets6-dev
 
-# Copy files into image
-RUN mkdir /build
-COPY . /build
-
-# Build akashi
 WORKDIR /build
-RUN qmake project-akashi.pro && make -j$(nproc)
+COPY . .
+RUN mkdir build && cd build && cmake .. -DCMAKE_BUILD_TYPE=Release && make -j$(nproc)
 
-### 
-### Run
-###
-FROM ubuntu:noble@sha256:9cbed754112939e914291337b5e554b07ad7c392491dba6daf25eef1332a22e8
-
-# Install runtime dependencies
-RUN apt-get update && apt-get install libqt5websockets5-dev -y
-
-# Copy built assets
-RUN mkdir /app
-COPY --from=0 /build/bin /app
-COPY ./docker-entrypoint.sh /app
-
-# Run akashi
 WORKDIR /app
+RUN cp -r /build/bin/* /app
+COPY ./docker-entrypoint.sh /app
+RUN chmod +x /app/docker-entrypoint.sh
+
 ENTRYPOINT [ "bash" ]
 CMD ["-c", "./docker-entrypoint.sh"]
